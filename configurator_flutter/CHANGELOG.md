@@ -1,6 +1,15 @@
 ## 2.0.1
 
-* Release together with `configurator` 2.0.1. No change in this package.
+* Fix `LocalizeUtil.localize` and `String.translate`, which threw
+  `TranslationsException: Locale "en_us" is not a valid BCP47 language tag`
+  with i18n_extension 15. The lookup no longer uses `Translations.byId`. It
+  reads the current locale from `I18n.locale` and applies the fallback rules
+  of i18n_extension 11 (exact locale, language, first locale of that
+  language, `en_us`, then the key). The generated `en_us` keys stay the same.
+  The returned text is the same as with configurator 1.0.20 and
+  i18n_extension 11.
+* A missing key no longer prints a "Translation-key ... is missing" line to
+  the console.
 
 ## 2.0.0
 
