@@ -1,5 +1,7 @@
-## Unreleased
+## 1.0.21
 
+* Release together with `configurator` 1.0.21 (Flutter 3.50 / Dart 3.14
+  toolchain support). Verified with Flutter 3.50.4.
 * Refresh package metadata and documentation for the multi-runtime
   Configurator repository.
 * Update `google_fonts` for current Flutter engine compatibility and raise the

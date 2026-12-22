@@ -1,6 +1,6 @@
 name: configurator
 description: Type-safe weighted configuration runtime and YAML compiler with Dart, Python, and TypeScript code generation.
-version: 1.0.20
+version: 1.0.21
 publish_to: none
 homepage: https://github.com/camrongiuliani/configurator
 repository: https://github.com/camrongiuliani/configurator/tree/develop/configurator
@@ -18,7 +18,8 @@ dependencies:
   rxdart: ^0.27.7
 
   code_builder: ^4.5.0
-  dart_style: ">=2.3.6 <=3.1.2"
+  dart_style: ">=3.0.0 <4.0.0"
+  pub_semver: ^2.1.4
 
 dev_dependencies:
   flutter_lints: ^2.0.0
