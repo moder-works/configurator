@@ -50,7 +50,7 @@ jobs:
           fi
       - uses: dart-lang/setup-dart@65eb853c7ba17dde3be364c3d2858773e7144260 # v1.7.2
         with:
-          sdk: "3.12.2"
+          sdk: "3.14.4"
           architecture: x64
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
@@ -83,7 +83,7 @@ jobs:
           persist-credentials: false
       - uses: dart-lang/setup-dart@65eb853c7ba17dde3be364c3d2858773e7144260 # v1.7.2
         with:
-          sdk: "3.12.2"
+          sdk: "3.14.4"
           architecture: x64
       - name: Install dependencies
         run: dart pub get --enforce-lockfile
@@ -220,7 +220,7 @@ jobs:
           persist-credentials: false
       - uses: dart-lang/setup-dart@65eb853c7ba17dde3be364c3d2858773e7144260 # v1.7.2
         with:
-          sdk: "3.12.2"
+          sdk: "3.14.4"
           architecture: ${{ matrix.dart-architecture }}
       - name: Install dependencies
         run: dart pub get --enforce-lockfile

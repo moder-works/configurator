@@ -130,7 +130,7 @@ For a manual build, open **Actions > CLI Release**, choose **Run workflow** on
 Every platform build checks `--help` and `--version` and uses the compiled
 executable to generate Python and TypeScript output from a fixture before it is
 packaged. Tagged releases also publish GitHub build-provenance attestations for
-the downloadable artifacts. Release builds pin Dart `3.12.2` and resolve the
+the downloadable artifacts. Release builds pin Dart `3.14.4` and resolve the
 tracked `configurator/pubspec.lock` with `dart pub get --enforce-lockfile` so
 all platform jobs compile against the same dependency graph.
 
