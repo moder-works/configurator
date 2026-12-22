@@ -1,5 +1,9 @@
-## Unreleased
+## 2.0.0
 
+* Release together with `configurator` 2.0.0 (Flutter 3.50 / Dart 3.14
+  toolchain support). Verified with Flutter 3.50.4.
+* Depend on `configurator: ^2.0.0` (hosted). An app that gets both packages
+  by git must add a `dependency_overrides` entry for `configurator`.
 * Refresh package metadata and documentation for the multi-runtime
   Configurator repository.
 * Update `google_fonts` for current Flutter engine compatibility and raise the

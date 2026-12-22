@@ -6,6 +6,7 @@ import 'package:configurator/configurator.dart';
 import 'package:configurator/src/models/processed_config.dart';
 import 'package:configurator/src/utils/string_ext.dart';
 import 'package:dart_style/dart_style.dart';
+import 'package:pub_semver/pub_semver.dart';
 import 'package:slang/builder/utils/path_utils.dart';
 
 import 'atomic_file_batch.dart';
@@ -19,6 +20,24 @@ const configuratorVersion = String.fromEnvironment(
   'CONFIGURATOR_VERSION',
   defaultValue: 'development',
 );
+
+/// The highest language version the formatter uses for generated Dart code.
+///
+/// dart_style 3.1.2 formats at language version 3.10. Later releases format
+/// at newer language versions, which change the style of the output (for
+/// example, a blank line between `dart:` and `package:` imports). Pinning the
+/// version keeps generated `*.config.dart` files byte-identical across
+/// dart_style 3.x releases, so a toolchain upgrade does not force every app
+/// to regenerate and commit its configuration.
+final Version _maxGeneratedCodeLanguageVersion = Version(3, 10, 0);
+
+/// The language version passed to [DartFormatter] for generated code.
+Version get generatedCodeLanguageVersion {
+  final latest = DartFormatter.latestLanguageVersion;
+  return latest < _maxGeneratedCodeLanguageVersion
+      ? latest
+      : _maxGeneratedCodeLanguageVersion;
+}
 
 /// To run this:
 /// -> flutter pub run configurator
@@ -321,7 +340,7 @@ Future<String> _generateDartConfiguration({
 
   try {
     return DartFormatter(
-      languageVersion: DartFormatter.latestLanguageVersion,
+      languageVersion: generatedCodeLanguageVersion,
     ).format(generated);
   } catch (error) {
     print(error);
