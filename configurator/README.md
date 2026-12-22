@@ -8,7 +8,7 @@ TypeScript configuration modules.
 
 ```yaml
 dependencies:
-  configurator: ^1.0.20
+  configurator: ^2.0.0
 ```
 
 For Flutter-specific colors, text styles, themes, and widgets, also use

@@ -70,8 +70,8 @@ Add the following to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  configurator: ^1.0.20
-  configurator_flutter: ^1.0.20  # For Flutter-specific features
+  configurator: ^2.0.0
+  configurator_flutter: ^2.0.0  # For Flutter-specific features
 ```
 
 ## Usage

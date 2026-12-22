@@ -10,8 +10,8 @@ Requires Flutter 3.29 or newer and Dart 3.7 or newer.
 
 ```yaml
 dependencies:
-  configurator: ^1.0.20
-  configurator_flutter: ^1.0.20
+  configurator: ^2.0.0
+  configurator_flutter: ^2.0.0
 ```
 
 ## Usage

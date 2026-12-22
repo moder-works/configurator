@@ -1,4 +1,17 @@
-## 1.0.21
+## 2.0.0
+
+Major release. It contains breaking changes in generation behaviour since
+1.0.20:
+
+* Configurations that reference a missing part or a missing definitions id,
+  or that declare a part more than once, now stop generation with an error.
+  1.0.20 ignored these cases.
+* Translations from `strings` and `i18n` now go into the generated
+  `translations` map (1.0.20 generated an empty map for some configurations).
+* `configurator_flutter` now depends on `configurator` as a hosted package
+  (`^2.0.0`) instead of a git ref.
+
+Changes:
 
 * Support the Flutter 3.50 / Dart 3.14 code-generation toolchain: widen
   `dart_style` to `>=3.0.0 <4.0.0`, so the package resolves with `analyzer`
