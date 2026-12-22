@@ -1,6 +1,6 @@
 name: configurator_flutter
 description: Flutter adapters, theming, and widgets for the Configurator weighted configuration runtime.
-version: 2.0.0
+version: 2.0.1
 publish_to: none
 homepage: https://github.com/camrongiuliani/configurator
 repository: https://github.com/camrongiuliani/configurator/tree/develop/configurator_flutter

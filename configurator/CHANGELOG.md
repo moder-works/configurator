@@ -1,3 +1,19 @@
+## 2.0.1
+
+* Check configuration ids for duplicates only inside one package root (the
+  nearest directory with a `pubspec.yaml`). A root run that also scans
+  nested packages, for example `dart run configurator` in an app root that
+  holds `packages/core`, no longer stops when 2 packages each own a
+  configuration with the same id. Each package generates its own file.
+* A part reference resolves to the configuration with that id in the same
+  package root first. When the same package root has no such id, it resolves
+  to the only configuration with that id in another package root, as in
+  2.0.0. When more than one other package root declares that id, generation
+  stops with an "ambiguous part" error.
+* The same id 2 times in one package root, a missing part and a repeated
+  part declaration still stop generation.
+* Generated output does not change for configurations without a duplicate id.
+
 ## 2.0.0
 
 Major release. It contains breaking changes in generation behaviour since

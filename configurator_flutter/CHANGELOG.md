@@ -1,3 +1,7 @@
+## 2.0.1
+
+* Release together with `configurator` 2.0.1. No change in this package.
+
 ## 2.0.0
 
 * Release together with `configurator` 2.0.0 (Flutter 3.50 / Dart 3.14
