@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:configurator/configurator.dart';
 
 import 'config_file.dart';
@@ -12,36 +14,61 @@ class PartResolutionException implements Exception {
   String toString() => message;
 }
 
+/// Returns the package root of a configuration directory: the nearest
+/// directory, at or above [directory], that holds a `pubspec.yaml` file.
+/// Returns `null` when no such directory exists.
+typedef PackageRootResolver = String? Function(String directory);
+
 /// Validates and composes configuration parts in their declared order.
 ///
 /// Later entries in a `parts` list override earlier entries, matching the
 /// existing [YamlConfiguration.operator +] behavior. Shared parts are resolved
 /// once and copied into each parent, so one root can never mutate another.
+///
+/// Configuration ids must be unique inside one package root (the nearest
+/// directory with a `pubspec.yaml`). Two package roots can each own a
+/// configuration with the same id, because each generates its own file in
+/// its own package. A part reference resolves to the configuration with that
+/// id in the same package root. When the same package root has no such id,
+/// the reference resolves to the only configuration with that id in another
+/// package root; when more than one other package root has it, the reference
+/// is ambiguous and is rejected.
 List<ConfigFile> resolveConfigurationParts(
   List<ConfigFile> files, {
   Iterable<String>? rootIds,
+  PackageRootResolver? packageRootOf,
 }) {
-  final byId = <String, ConfigFile>{};
+  final rootOf = packageRootOf ?? _cachedPackageRootResolver();
+  final packageRoots = [for (final file in files) rootOf(file.directory)];
+  final byRootAndId = <String?, Map<String, int>>{};
+  final byId = <String, List<int>>{};
 
-  for (final file in files) {
+  for (var index = 0; index < files.length; index++) {
+    final file = files[index];
     final id = file.config.name;
     if (id.trim().isEmpty) {
       throw PartResolutionException(
         'Configuration ${_sourcePath(file)} must declare a non-empty id.',
       );
     }
-    final existing = byId[id];
+    final idsInRoot = byRootAndId.putIfAbsent(packageRoots[index], () => {});
+    final existing = idsInRoot[id];
     if (existing != null) {
       throw PartResolutionException(
         'Duplicate configuration id "$id" in '
-        '${_sourcePath(existing)} and ${_sourcePath(file)}.',
+        '${_sourcePath(files[existing])} and ${_sourcePath(file)}.',
       );
     }
-    byId[id] = file;
+    idsInRoot[id] = index;
+    byId.putIfAbsent(id, () => []).add(index);
   }
 
-  for (final file in files) {
+  // The resolved part file indexes of each file, in declared order.
+  final partsOf = <List<int>>[];
+  for (var index = 0; index < files.length; index++) {
+    final file = files[index];
     final seen = <String>{};
+    final resolved = <int>[];
     for (final partId in file.config.partFiles) {
       if (!seen.add(partId)) {
         throw PartResolutionException(
@@ -49,71 +76,112 @@ List<ConfigFile> resolveConfigurationParts(
           'more than once.',
         );
       }
-      if (!byId.containsKey(partId)) {
+      final sameRoot = byRootAndId[packageRoots[index]]![partId];
+      if (sameRoot != null) {
+        resolved.add(sameRoot);
+        continue;
+      }
+      final candidates = byId[partId] ?? const <int>[];
+      if (candidates.isEmpty) {
         throw PartResolutionException(
           'Configuration "${file.config.name}" references missing part '
           '"$partId".',
         );
       }
+      if (candidates.length > 1) {
+        throw PartResolutionException(
+          'Configuration "${file.config.name}" in ${_sourcePath(file)} '
+          'references part "$partId", which more than one other package '
+          'root declares: '
+          '${candidates.map((candidate) => _sourcePath(files[candidate])).join(', ')}.',
+        );
+      }
+      resolved.add(candidates.single);
     }
+    partsOf.add(resolved);
   }
 
-  final state = <String, int>{};
-  final stack = <String>[];
+  final state = <int, int>{};
+  final stack = <int>[];
 
-  void visit(String id) {
-    if (state[id] == 2) {
+  void visit(int index) {
+    if (state[index] == 2) {
       return;
     }
-    if (state[id] == 1) {
-      final cycleStart = stack.indexOf(id);
-      final cycle = [...stack.sublist(cycleStart), id];
+    if (state[index] == 1) {
+      final cycleStart = stack.indexOf(index);
+      final cycle = [...stack.sublist(cycleStart), index];
       throw PartResolutionException(
-        'Configuration part cycle detected: ${cycle.join(' -> ')}.',
+        'Configuration part cycle detected: '
+        '${cycle.map((node) => files[node].config.name).join(' -> ')}.',
       );
     }
 
-    state[id] = 1;
-    stack.add(id);
-    for (final partId in byId[id]!.config.partFiles) {
-      visit(partId);
+    state[index] = 1;
+    stack.add(index);
+    for (final part in partsOf[index]) {
+      visit(part);
     }
     stack.removeLast();
-    state[id] = 2;
+    state[index] = 2;
   }
 
-  for (final id in byId.keys) {
-    visit(id);
+  for (var index = 0; index < files.length; index++) {
+    visit(index);
   }
 
-  final referenced = {for (final file in files) ...file.config.partFiles};
-  final memo = <String, YamlConfiguration>{};
+  final referenced = {for (final parts in partsOf) ...parts};
+  final memo = <int, YamlConfiguration>{};
 
-  YamlConfiguration compose(String id) {
-    final cached = memo[id];
+  YamlConfiguration compose(int index) {
+    final cached = memo[index];
     if (cached != null) {
       return _copyConfiguration(cached);
     }
 
-    final source = byId[id]!.config;
-    final result = _copyConfiguration(source);
-    for (final partId in source.partFiles) {
-      result + compose(partId);
+    final result = _copyConfiguration(files[index].config);
+    for (final part in partsOf[index]) {
+      result + compose(part);
     }
-    memo[id] = _copyConfiguration(result);
+    memo[index] = _copyConfiguration(result);
     return result;
   }
 
-  final idsToEmit = rootIds?.toSet() ??
-      {
-        for (final file in files)
-          if (!referenced.contains(file.config.name)) file.config.name,
-      };
+  final idsToEmit = rootIds?.toSet();
   return [
-    for (final file in files)
-      if (idsToEmit.contains(file.config.name))
-        ConfigFile(file.name, file.directory, compose(file.config.name)),
+    for (var index = 0; index < files.length; index++)
+      if (idsToEmit == null
+          ? !referenced.contains(index)
+          : idsToEmit.contains(files[index].config.name))
+        ConfigFile(
+          files[index].name,
+          files[index].directory,
+          compose(index),
+        ),
   ];
+}
+
+PackageRootResolver _cachedPackageRootResolver() {
+  final cache = <String, String?>{};
+
+  String? resolve(String path) {
+    final directory = Directory(path).absolute;
+    final key = directory.path;
+    if (cache.containsKey(key)) {
+      return cache[key];
+    }
+    final String? root;
+    if (File('$key${Platform.pathSeparator}pubspec.yaml').existsSync()) {
+      root = key;
+    } else {
+      final parent = directory.parent;
+      root = parent.path == key ? null : resolve(parent.path);
+    }
+    cache[key] = root;
+    return root;
+  }
+
+  return resolve;
 }
 
 YamlConfiguration _copyConfiguration(YamlConfiguration source) {

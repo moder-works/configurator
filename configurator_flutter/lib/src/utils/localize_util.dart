@@ -1,6 +1,8 @@
 import 'package:configurator/configurator.dart';
 import 'package:i18n_extension/i18n_extension.dart' as i18n;
 
+import 'translation_lookup.dart';
+
 /// A utility class for localizing strings using the i18n_extension package.
 ///
 /// This class provides functionality to localize strings based on the current
@@ -8,8 +10,10 @@ import 'package:i18n_extension/i18n_extension.dart' as i18n;
 class LocalizeUtil {
   /// Localizes a string using the given configuration.
   ///
-  /// This method uses the i18n_extension package to translate the input string
-  /// based on the translations available in the configuration.
+  /// This method reads the current locale from the i18n_extension package
+  /// ([i18n.I18n.locale]) and looks up the input string in the translations
+  /// of the configuration, with the fallback rules of i18n_extension 11 (see
+  /// [lookupTranslation]). The translation maps keep their `en_us` locale keys.
   ///
   /// Parameters:
   /// * [config] - The configuration containing the translations
@@ -18,9 +22,10 @@ class LocalizeUtil {
   /// Returns:
   /// * The localized string
   static String localize(Configuration config, String input) {
-    return i18n.localize(
+    return lookupTranslation(
+      config.currentTranslations(input),
       input,
-      i18n.Translations.byId('en_us', config.currentTranslations(input)),
+      legacyLocaleString(i18n.I18n.locale.toString()),
     );
   }
 }
