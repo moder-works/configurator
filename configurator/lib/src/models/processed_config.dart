@@ -115,6 +115,7 @@ class ProcessedConfig {
         name: frameworkName,
         weight: yamlConfiguration.weight,
         strings: yamlConfiguration.resolvedTranslations,
+        translationMatchStrings: yamlConfiguration.translationMatchOrder,
         routes: yamlConfiguration.routes,
         flags: yamlConfiguration.flags,
         colors: yamlConfiguration.colors,

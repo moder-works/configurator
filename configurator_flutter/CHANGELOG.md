@@ -1,3 +1,7 @@
+## 2.0.2
+
+* Release together with `configurator` 2.0.2. No change in this package.
+
 ## 2.0.1
 
 * Fix `LocalizeUtil.localize` and `String.translate`, which threw

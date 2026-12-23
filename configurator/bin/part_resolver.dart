@@ -147,6 +147,8 @@ List<ConfigFile> resolveConfigurationParts(
     return result;
   }
 
+  final matchOrders = legacyTranslationMatchOrders(files, partsOf);
+
   final idsToEmit = rootIds?.toSet();
   return [
     for (var index = 0; index < files.length; index++)
@@ -156,9 +158,89 @@ List<ConfigFile> resolveConfigurationParts(
         ConfigFile(
           files[index].name,
           files[index].directory,
-          compose(index),
+          compose(index)..translationMatchOrder = matchOrders[index],
         ),
   ];
+}
+
+/// Returns, for each file, its `i18n` entries composed with its parts in the
+/// order of configurator 1.0.20.
+///
+/// 1.0.20 built a graph of all configurations in discovery order ([files]
+/// order), with an edge from each configuration to each of its parts (parts
+/// in discovery order, not declared order). It then merged each part, after
+/// its own parts, into every parent at once: the parent removed each entry
+/// equal to an entry of the part and appended all entries of the part.
+///
+/// The generator uses this order only to find the translation key for a
+/// literal string, so that a literal gets the same key as in 1.0.20 when
+/// more than one key has the same text. [partsOf] holds the resolved part
+/// indexes of each file.
+List<List<YamlI18n>> legacyTranslationMatchOrders(
+  List<ConfigFile> files,
+  List<List<int>> partsOf,
+) {
+  final lists = [
+    for (final file in files) List<YamlI18n>.of(file.config.i18n),
+  ];
+  final out = <int?, Set<int>>{};
+  final into = <int, Set<int?>>{};
+
+  void addEdge(int? from, int to) {
+    (out[from] ??= <int>{}).add(to);
+    (into[to] ??= <int?>{}).add(from);
+  }
+
+  // The parts of a file in discovery order, as 1.0.20 found them.
+  final discoveryParts = [
+    for (final parts in partsOf) ([...parts]..sort()),
+  ];
+
+  // 1.0.20 walked the part tree again below each parent. A second walk adds
+  // no new edge, so each subtree is walked only once here.
+  final walked = <int>{};
+  void buildPartGraph(Iterable<int> input, int? from) {
+    for (final index in input) {
+      addEdge(from, index);
+      if (walked.add(index)) {
+        buildPartGraph(discoveryParts[index], index);
+      }
+    }
+  }
+
+  buildPartGraph([for (var i = 0; i < files.length; i++) i], null);
+
+  final baseGraph = [...?out[null]];
+  for (final index in baseGraph) {
+    into[index]?.remove(null);
+  }
+  out.remove(null);
+
+  final handled = <int>{};
+  void mergeParts(Iterable<int> parts) {
+    for (final part in [...parts]) {
+      if (handled.contains(part)) {
+        continue;
+      }
+      mergeParts(out[part] ?? const <int>{});
+      for (final parent in [...?into[part]]) {
+        if (parent == null) {
+          continue;
+        }
+        final partEntries = lists[part];
+        lists[parent]
+          ..removeWhere(partEntries.contains)
+          ..addAll(partEntries);
+        handled.add(part);
+      }
+    }
+  }
+
+  for (final index in baseGraph) {
+    mergeParts(out[index] ?? const <int>{});
+  }
+
+  return lists;
 }
 
 PackageRootResolver _cachedPackageRootResolver() {

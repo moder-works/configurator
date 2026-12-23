@@ -519,8 +519,14 @@ class YamlParser {
 }
 
 class I18nParser {
+  /// Parses [strings] into a translation map keyed by translation key.
+  ///
+  /// With [shareResultAcrossLocales], every locale is visited into one
+  /// shared map, as configurator 1.0.20 did. Use it only to reproduce the
+  /// 1.0.20 key order and values for literal-to-key matching.
   static Map<String, dynamic> parse({
     required List<YamlI18n> strings,
+    bool shareResultAcrossLocales = false,
   }) {
     Map<String, dynamic> map = {};
 
@@ -535,10 +541,17 @@ class I18nParser {
 
     List<String> locales = map.keys.toList();
 
+    final shared = <String, dynamic>{};
     var r = locales.map((e) {
       // Each locale must be visited into an independent map. Reusing one map
       // causes a later locale to replace an earlier locale before deep merge.
-      return visitTranslations(e, Map.from(map[e]), null, {}, []);
+      return visitTranslations(
+        e,
+        Map.from(map[e]),
+        null,
+        shareResultAcrossLocales ? shared : {},
+        [],
+      );
     }).reduce((value, element) => deepMapMerge(value, element));
 
     return r;
