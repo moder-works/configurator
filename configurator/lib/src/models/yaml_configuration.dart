@@ -90,6 +90,16 @@ class YamlConfiguration {
   /// List of internationalization strings
   final List<YamlI18n> i18n;
 
+  /// The `i18n` entries of this configuration and its parts, in the order in
+  /// which configurator 1.0.20 composed them.
+  ///
+  /// The Dart writer uses this list only to find the translation key for a
+  /// literal string value (for example `label: Yes`), so that it picks the
+  /// same key as 1.0.20 when more than one key has the same text. It does
+  /// not change the generated `translations` map. `null` when the order is
+  /// not known; the writer then uses the composed translations.
+  List<YamlI18n>? translationMatchOrder;
+
   /// Returns the single translation collection used by every output target.
   ///
   /// `strings` is the established YAML field used by existing configurations,

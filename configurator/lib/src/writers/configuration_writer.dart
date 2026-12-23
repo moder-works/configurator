@@ -80,6 +80,21 @@ class ConfigWriter extends Writer {
   /// The parsed translations map
   late final Map<String, dynamic> translations;
 
+  /// The `i18n` entries in the 1.0.20 composition order, used only to find
+  /// the translation key for a literal string. See
+  /// [YamlConfiguration.translationMatchOrder].
+  final List<YamlI18n>? translationMatchStrings;
+
+  /// The map that [findTranslationKeyForString] searches. It has the 1.0.20
+  /// key order and values when [translationMatchStrings] is set.
+  late final Map<String, dynamic> _matchTranslations =
+      translationMatchStrings == null
+          ? translations
+          : I18nParser.parse(
+              strings: translationMatchStrings!,
+              shareResultAcrossLocales: true,
+            );
+
   /// Creates a new [ConfigWriter] instance.
   ///
   /// Parameters:
@@ -99,6 +114,7 @@ class ConfigWriter extends Writer {
     required this.name,
     required this.weight,
     required this.strings,
+    this.translationMatchStrings,
     required this.textStyles,
     required this.routes,
     required List<YamlSetting> flags,
@@ -426,7 +442,9 @@ class ConfigWriter extends Writer {
         return false;
       }
 
-      for (var entry in translations.entries) {
+      // The last key whose text matches wins. The 1.0.20 order decides which
+      // key that is when more than one key has the same text.
+      for (var entry in _matchTranslations.entries) {
         var translationKey = entry.key;
 
         if (entry.value is Map) {

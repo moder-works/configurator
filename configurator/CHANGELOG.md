@@ -1,3 +1,13 @@
+## 2.0.2
+
+* A literal string value in `misc` (for example `label: Yes` or
+  `tooltip: ""`) again gets the same translation key as in 1.0.20. The
+  generator replaces a literal with the last translation key that has the
+  same text. 2.0.0 and 2.0.1 composed parts in declared order, so a
+  different key could come last. The generator now finds the key in the
+  1.0.20 composition order (parts in discovery order, later parts appended).
+  The generated `translations` map and all other output do not change.
+
 ## 2.0.1
 
 * Check configuration ids for duplicates only inside one package root (the
